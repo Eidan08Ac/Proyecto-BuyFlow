@@ -1,0 +1,75 @@
+// Prisma schema for BuyFlow - MySQL aligned with scripts/buyflow_database.sql
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  vendor
+  customer
+}
+
+model User {
+  id             String  @id @default(uuid()) @db.Char(36)
+  email          String  @unique
+  passwordHash   String  @map("password_hash")
+  firstName      String? @map("first_name")
+  lastName       String? @map("last_name")
+  phone          String?
+  role           Role    @default(customer)
+  emailVerified  Boolean @map("email_verified") @default(false)
+
+  @@map("users")
+}
+
+model Category {
+  id          String    @id @default(uuid()) @db.Char(36)
+  name        String    @unique
+  description String?
+  parentId    String?   @map("parent_id") @db.Char(36)
+  imageUrl    String?   @map("image_url")
+
+  parent      Category? @relation("CategoryToCategory", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryToCategory")
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Brand {
+  id          String   @id @default(uuid()) @db.Char(36)
+  name        String
+  description String?
+  logoUrl     String?  @map("logo_url")
+  websiteUrl  String?  @map("website_url")
+
+  products    Product[]
+
+  @@map("brands")
+}
+
+model Product {
+  id               String   @id @default(uuid()) @db.Char(36)
+  name             String
+  description      String?
+  shortDescription String?  @map("short_description")
+  sku              String?  @unique
+  price            Decimal? @db.Decimal(10, 2)
+  comparePrice     Decimal? @map("compare_price") @db.Decimal(10, 2)
+  categoryId       String?  @map("category_id") @db.Char(36)
+  brandId          String?  @map("brand_id") @db.Char(36)
+  stockQuantity    Int?     @map("stock_quantity")
+  isActive         Boolean  @map("is_active") @default(true)
+  isFeatured       Boolean  @map("is_featured") @default(false)
+
+  category         Category? @relation(fields: [categoryId], references: [id])
+  brand            Brand?    @relation(fields: [brandId], references: [id])
+
+  @@map("products")
+}
